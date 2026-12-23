@@ -3,116 +3,108 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Owns the Part 2 roster membership list and emits a count delta whenever
-/// membership actually changes. The common minionCount remains owned by Part 1.
+/// 부하 비둘기 명단과 대형 위치를 관리합니다.
+/// 모집 또는 제거가 성공했을 때 인원수 변경을 알립니다.
 /// </summary>
+[DisallowMultipleComponent]
 public sealed class MinionRoster : MonoBehaviour
 {
-    // Keep insertion order so each member has a stable place in the formation.
     private readonly List<MinionMember> members = new List<MinionMember>();
 
     [Header("Follower formation")]
     [SerializeField] private SpriteRenderer facingSprite;
     [SerializeField, Min(0f)] private float followDistance = 0.9f;
     [SerializeField, Min(0f)] private float memberSpacing = 0.65f;
-    [SerializeField, Min(0f)] private float verticalSpread = 0.35f;
     [SerializeField, Min(0f)] private float followSpeed = 6f;
     [SerializeField, Min(0.01f)] private float smoothTime = 0.12f;
 
-    /// <summary>
-    /// Part 1 can subscribe and apply this delta to its common minionCount.
-    /// The event carries +1 for a recruit and -1 for a removal.
-    /// </summary>
+    /// <summary>모집 시 +1, 제거 시 -1을 전달합니다.</summary>
     public event Action<int> MinionCountDeltaRequested;
 
     public int MinionCount => members.Count;
 
-    /// <summary>
-    /// The roster is attached to the player object, which is the formation leader.
-    /// </summary>
+    /// <summary>군단을 이끄는 플레이어 Transform입니다.</summary>
     public Transform FollowTarget => transform;
 
     public float FollowSpeed => followSpeed;
     public float SmoothTime => smoothTime;
 
-    /// <summary>Returns a member's ordered position, or -1 when it is not recruited.</summary>
+    /// <summary>모집 순서 인덱스를 반환합니다. 명단에 없으면 -1입니다.</summary>
     public int GetMemberIndex(MinionMember member)
     {
         if (ReferenceEquals(member, null))
-        {
             return -1;
-        }
 
         return members.IndexOf(member);
     }
 
-    /// <summary>Gets the world-space point assigned to a recruited member.</summary>
+    /// <summary>모집 순서에 따라 한 줄 대형 위치를 계산합니다.</summary>
     public bool TryGetFollowPosition(MinionMember member, out Vector3 position)
     {
         int index = GetMemberIndex(member);
+
         if (index < 0)
         {
             position = default;
             return false;
         }
 
-        int row = index / 2;
-        float side = index % 2 == 0 ? -1f : 1f;
         float facing = GetFacingDirection();
         Vector3 leaderPosition = FollowTarget.position;
+
+        // 첫 비둘기는 플레이어 뒤에, 이후 비둘기는 차례로 더 뒤에 놓습니다.
+        float distanceBehindPlayer = followDistance + index * memberSpacing;
+
         position = leaderPosition + new Vector3(
-            -facing * (followDistance + row * memberSpacing),
-            side * verticalSpread * 0.5f,
+            -facing * distanceBehindPlayer,
+            0f,
             0f);
+
         return true;
     }
 
     /// <summary>
-    /// Adds a pigeon after another system has determined recruitment succeeded.
-    /// Repeated calls for the same member are ignored.
+    /// 모집 성공이 확인된 비둘기를 군단에 한 번 등록합니다.
     /// </summary>
     public bool TryRecruit(MinionMember member)
     {
         if (member == null || members.Contains(member) || !member.TryJoin(this))
-        {
             return false;
-        }
 
         members.Add(member);
+
         MinionCountDeltaRequested?.Invoke(1);
+        GameStateEvents.RaiseMinionCountChanged(members.Count);
+
         return true;
     }
 
-    /// <summary>
-    /// Removes a member once. Safe to call again during destruction or cleanup.
-    /// </summary>
+    /// <summary>군단원을 한 번 제거합니다.</summary>
     public bool Remove(MinionMember member)
     {
-        // Use reference null here: Unity's overloaded == can treat a component
-        // being destroyed in OnDestroy as null before it unregisters itself.
+        // OnDestroy에서는 Unity의 ==가 파괴 중인 컴포넌트를 null로 볼 수 있어
+        // C# 참조 자체를 확인합니다.
         if (ReferenceEquals(member, null))
-        {
             return false;
-        }
 
         int memberIndex = members.IndexOf(member);
+
         if (memberIndex < 0)
-        {
             return false;
-        }
 
         members.RemoveAt(memberIndex);
         member.Leave(this);
+
         MinionCountDeltaRequested?.Invoke(-1);
+        GameStateEvents.RaiseMinionCountChanged(members.Count);
+
         return true;
     }
 
     private void OnDestroy()
     {
         if (members.Count == 0)
-        {
             return;
-        }
 
         var departingMembers = new List<MinionMember>(members);
         int removedCount = departingMembers.Count;
@@ -121,22 +113,17 @@ public sealed class MinionRoster : MonoBehaviour
         foreach (MinionMember member in departingMembers)
         {
             if (member != null)
-            {
                 member.Leave(this);
-            }
         }
 
-        // One aggregate notification keeps the common count in sync during
-        // roster teardown without emitting one event per destroyed object.
         MinionCountDeltaRequested?.Invoke(-removedCount);
+        GameStateEvents.RaiseMinionCountChanged(0);
     }
 
     private float GetFacingDirection()
     {
         if (facingSprite != null)
-        {
             return facingSprite.flipX ? -1f : 1f;
-        }
 
         return transform.localScale.x < 0f ? -1f : 1f;
     }
