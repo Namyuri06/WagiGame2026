@@ -11,5 +11,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/MainGameScene.unity
     guid: 1fecf3117b49f53458d28aac8cfe8cf0
+  - enabled: 1
+    path: Assets/_Project/Scenes/EndingScene.unity
+    guid: 867572e9cadde839b953682b0195e985
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

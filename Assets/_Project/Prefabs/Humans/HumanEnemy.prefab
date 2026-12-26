@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 8303136213882036786}
   - component: {fileID: 5553315539413502638}
   - component: {fileID: 5956555612154726608}
+  - component: {fileID: 4718305522957113001}
   m_Layer: 0
   m_Name: HumanEnemy
   m_TagString: Untagged
@@ -28,7 +29,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: -1.8, z: 0}
-  m_LocalScale: {x: 1, y: 3, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -80,14 +81,14 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 15
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.21960786, g: 0.21960786, b: 0.21960786, a: 1}
+  m_Sprite: {fileID: 400145966292329284, guid: 96ce12905e687e0fe9a382df522e4f91, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 2.2666667, y: 3.16}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -114,3 +115,64 @@ MonoBehaviour:
   chaseSpeed: 2.5
   attackCooldown: 1.2
   attackDamage: 1
+--- !u!114 &4718305522957113001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 830924642911437449}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f3a9c1e7b2d4e8fa6c0d1b2e3f4a5b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HumanSpriteAnimator
+  looks:
+  - name: Adult
+    idleFrames:
+    - {fileID: 400145966292329284, guid: 96ce12905e687e0fe9a382df522e4f91, type: 3}
+    walkFrames:
+    - {fileID: 565024585453915600, guid: 96ce12905e687e0fe9a382df522e4f91, type: 3}
+    - {fileID: 421319643935389127, guid: 96ce12905e687e0fe9a382df522e4f91, type: 3}
+    - {fileID: 824521981832599759, guid: 96ce12905e687e0fe9a382df522e4f91, type: 3}
+    - {fileID: 829261804995756655, guid: 96ce12905e687e0fe9a382df522e4f91, type: 3}
+    - {fileID: 943298991220167292, guid: 96ce12905e687e0fe9a382df522e4f91, type: 3}
+    - {fileID: 1001609915867746115, guid: 96ce12905e687e0fe9a382df522e4f91, type: 3}
+    - {fileID: 996683792272352134, guid: 96ce12905e687e0fe9a382df522e4f91, type: 3}
+    - {fileID: 88266922309194020, guid: 96ce12905e687e0fe9a382df522e4f91, type: 3}
+    bribedFrames:
+    - {fileID: 510219436125526558, guid: 55e85c165b935f4aa9d8ae4ff9c1cf60, type: 3}
+    - {fileID: 128627294394642275, guid: 55e85c165b935f4aa9d8ae4ff9c1cf60, type: 3}
+    - {fileID: 842025263018341903, guid: 55e85c165b935f4aa9d8ae4ff9c1cf60, type: 3}
+    - {fileID: 85609635601654681, guid: 55e85c165b935f4aa9d8ae4ff9c1cf60, type: 3}
+    - {fileID: 698171346246265680, guid: 55e85c165b935f4aa9d8ae4ff9c1cf60, type: 3}
+    - {fileID: 556181638414563256, guid: 55e85c165b935f4aa9d8ae4ff9c1cf60, type: 3}
+  - name: Child
+    idleFrames:
+    - {fileID: 234008801866242185, guid: fa5b533284bc03f92637a6ac57d05ffc, type: 3}
+    walkFrames:
+    - {fileID: 1100202080450216148, guid: fa5b533284bc03f92637a6ac57d05ffc, type: 3}
+    - {fileID: 280342962678278273, guid: fa5b533284bc03f92637a6ac57d05ffc, type: 3}
+    - {fileID: 538981315830932202, guid: fa5b533284bc03f92637a6ac57d05ffc, type: 3}
+    - {fileID: 259159506703846071, guid: fa5b533284bc03f92637a6ac57d05ffc, type: 3}
+    - {fileID: 416031271278074932, guid: fa5b533284bc03f92637a6ac57d05ffc, type: 3}
+    - {fileID: 549826172738523600, guid: fa5b533284bc03f92637a6ac57d05ffc, type: 3}
+    - {fileID: 677921641874154508, guid: fa5b533284bc03f92637a6ac57d05ffc, type: 3}
+    bribedFrames: []
+  - name: Sweeper
+    idleFrames:
+    - {fileID: 861100051259875488, guid: 86c4e950646941c4aa9cbbee9a3968e7, type: 3}
+    walkFrames:
+    - {fileID: 1007340065211767745, guid: 86c4e950646941c4aa9cbbee9a3968e7, type: 3}
+    - {fileID: 852429428113442641, guid: 86c4e950646941c4aa9cbbee9a3968e7, type: 3}
+    - {fileID: 703753612365088152, guid: 86c4e950646941c4aa9cbbee9a3968e7, type: 3}
+    - {fileID: 854482141623964030, guid: 86c4e950646941c4aa9cbbee9a3968e7, type: 3}
+    bribedFrames: []
+  randomLook: 1
+  lookIndex: 0
+  walkFps: 9
+  bribedFps: 7
+  moveThreshold: 0.05
+  spriteFacesRight: 1
+  attackPunch: 0.12
+  attackPunchTime: 0.18
