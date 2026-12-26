@@ -19,6 +19,8 @@ public class PigeonSpriteAnimator : MonoBehaviour
     [Header("스킬 포즈")]
     [SerializeField] private Sprite eyeAttackFrame;
     [SerializeField] private Sprite poopAttackFrame;
+    [Tooltip("플레이어 스킬에 맞춰 공격 포즈를 보여 줄지. 동료 비둘기는 끈다.")]
+    [SerializeField] private bool reactToSkills = true;
     [Tooltip("스킬을 쓴 뒤 공격 포즈를 유지하는 시간(초)")]
     [SerializeField, Min(0f)] private float attackPoseDuration = 0.6f;
 
@@ -40,6 +42,7 @@ public class PigeonSpriteAnimator : MonoBehaviour
     private bool wasWalking;
     private Sprite attackPose;
     private float attackPoseTimer;
+    private float lowestY = float.MaxValue;
 
     private void Awake()
     {
@@ -50,6 +53,12 @@ public class PigeonSpriteAnimator : MonoBehaviour
 
     private void OnEnable()
     {
+        lowestY = float.MaxValue;
+        if (!reactToSkills)
+        {
+            return;
+        }
+
         GameStateEvents.EyeAttackCooldownChanged += HandleEyeAttack;
         GameStateEvents.PoopBombCooldownChanged += HandlePoopBomb;
     }
@@ -107,7 +116,13 @@ public class PigeonSpriteAnimator : MonoBehaviour
             return;
         }
 
-        if (jumpFrame != null && playerMove != null && !playerMove.IsGrounded)
+        // PlayerMove가 없으면(동료 비둘기) 가장 낮았던 높이보다 떠 있으면 점프로 본다.
+        lowestY = Mathf.Min(lowestY, transform.position.y);
+        bool airborne = playerMove != null
+            ? !playerMove.IsGrounded
+            : transform.position.y > lowestY + 0.05f;
+
+        if (jumpFrame != null && airborne)
         {
             spriteRenderer.sprite = jumpFrame;
             return;
