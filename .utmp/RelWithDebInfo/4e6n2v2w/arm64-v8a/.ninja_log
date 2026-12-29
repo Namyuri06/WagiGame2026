@@ -1,0 +1,12 @@
+# ninja log v5
+128	818	8202467090799216	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	e3b68b1c299bb6fb
+821	1659	8202467099380388	C:/Users/yuri/Desktop/WagiGame2026/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/4e6n2v2w/obj/arm64-v8a/libswappywrapper.so	53bec160de3ee230
+60	2840	8202467111471502	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	e5455896c026f02d
+76	2858	8202467111639042	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	76e9cc0069dce56a
+15	2869	8202467111755244	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	ceca496f0a707719
+29	2904	8202467112155304	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	83d852da2390dbef
+108	2920	8202467112292413	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	5e285755410c4fed
+91	3057	8202467113718653	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	c5eb72b3034f3f52
+1	3142	8202467114460589	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	bb9397395e2a1720
+45	3143	8202467114470861	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	ce124536614a9e43
+3144	3276	8202467115887766	C:/Users/yuri/Desktop/WagiGame2026/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/4e6n2v2w/obj/arm64-v8a/libgame.so	7b2636091e50c963
