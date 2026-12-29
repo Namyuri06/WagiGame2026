@@ -43,6 +43,9 @@ public class PlayerMove : MonoBehaviour
         float moveInput = Input.GetAxisRaw("Horizontal");
 
         // 직접 좌표를 이동시키는 코드
+        // 키보드 입력이 없으면 모바일 조이스틱 값을 쓴다
+        if (moveInput == 0f) moveInput = MobileControls.Stick.x;
+
         transform.Translate(new Vector3(moveInput * moveSpeed * Time.deltaTime, 0, 0));
 
         UpdateJump();
@@ -56,15 +59,19 @@ public class PlayerMove : MonoBehaviour
             dropThroughTimer -= Time.deltaTime;
         }
 
+        // 공중에서 누른 입력이 남지 않도록 매 프레임 꺼낸다
+        bool jumpPressed = MobileControls.ConsumeJump() || Input.GetKeyDown(jumpKey);
+        bool dropPressed = MobileControls.ConsumeDrop() || Input.GetKeyDown(dropKey) || Input.GetKeyDown(dropKeyAlt);
+
         if (IsGrounded)
         {
-            if (Input.GetKeyDown(jumpKey))
+            if (jumpPressed)
             {
                 verticalSpeed = Mathf.Sqrt(2f * gravity * jumpHeight);
                 IsGrounded = false;
                 IsOnPlatform = false;
             }
-            else if (IsOnPlatform && (Input.GetKeyDown(dropKey) || Input.GetKeyDown(dropKeyAlt)))
+            else if (IsOnPlatform && dropPressed)
             {
                 // 발판에서 아래로 내려가기
                 dropThroughTimer = dropThroughTime;
