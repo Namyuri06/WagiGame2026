@@ -24,8 +24,16 @@ public static class EndingFlow
     public static EndingType LastEnding { get; private set; } = EndingType.Normal;
     public static bool HasEnding { get; private set; }
 
+    public static void BeginRun()
+    {
+        LastEnding = EndingType.Normal;
+        HasEnding = false;
+        AutoBadEndingOnDeath = true;
+    }
+
     public static void Show(EndingType ending)
     {
+        if (HasEnding) return;
         LastEnding = ending;
         HasEnding = true;
         Time.timeScale = 1f;
@@ -42,9 +50,7 @@ public static class EndingFlow
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetState()
     {
-        LastEnding = EndingType.Normal;
-        HasEnding = false;
-        AutoBadEndingOnDeath = true;
+        BeginRun();
     }
 
     // GameStateEvents가 SubsystemRegistration에서 이벤트를 비우므로, 그 뒤에 구독한다.

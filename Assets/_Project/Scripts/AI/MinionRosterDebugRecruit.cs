@@ -18,7 +18,8 @@ public sealed class MinionRosterDebugRecruit : MonoBehaviour
             return;
         }
 
-        bool recruited = roster.TryRecruit(target);
+        target.ApplySkillHit(float.MaxValue, roster);
+        bool recruited = target.ApplySkillHit(float.MaxValue, roster);
         Debug.Log($"Recruit result: {recruited}; roster count: {roster.MinionCount}", this);
     }
 }

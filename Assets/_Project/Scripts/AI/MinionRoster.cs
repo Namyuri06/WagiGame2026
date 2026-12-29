@@ -52,8 +52,9 @@ public sealed class MinionRoster : MonoBehaviour
         float facing = GetFacingDirection();
         Vector3 leaderPosition = FollowTarget.position;
 
-        // 첫 비둘기는 플레이어 뒤에, 이후 비둘기는 차례로 더 뒤에 놓습니다.
-        float distanceBehindPlayer = followDistance + index * memberSpacing;
+        // 인간 동료와 번갈아 서는 위치를 공통 대형에서 가져옵니다.
+        float distanceBehindPlayer = member.Appearance != null ? member.Appearance.FollowDistance
+            : followDistance + Mathf.Min(index, AllyAppearance.VisibleLimit - 1) * memberSpacing;
 
         position = leaderPosition + new Vector3(
             -facing * distanceBehindPlayer,
@@ -73,8 +74,8 @@ public sealed class MinionRoster : MonoBehaviour
 
         members.Add(member);
 
+        GamePopulation.AddMinion(member.PopulationId);
         MinionCountDeltaRequested?.Invoke(1);
-        GameStateEvents.RaiseMinionCountChanged(members.Count);
 
         return true;
     }
@@ -95,8 +96,8 @@ public sealed class MinionRoster : MonoBehaviour
         members.RemoveAt(memberIndex);
         member.Leave(this);
 
+        GamePopulation.RemoveMinion(member.PopulationId);
         MinionCountDeltaRequested?.Invoke(-1);
-        GameStateEvents.RaiseMinionCountChanged(members.Count);
 
         return true;
     }
@@ -112,12 +113,14 @@ public sealed class MinionRoster : MonoBehaviour
 
         foreach (MinionMember member in departingMembers)
         {
+            if (!ReferenceEquals(member, null))
+                GamePopulation.RemoveMinion(member.PopulationId);
             if (member != null)
                 member.Leave(this);
         }
 
         MinionCountDeltaRequested?.Invoke(-removedCount);
-        GameStateEvents.RaiseMinionCountChanged(0);
+
     }
 
     private float GetFacingDirection()

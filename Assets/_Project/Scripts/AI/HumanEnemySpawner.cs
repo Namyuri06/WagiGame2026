@@ -10,6 +10,10 @@ public sealed class HumanEnemySpawner : MonoBehaviour
 
     [Header("Population and spawn area")]
     [SerializeField, Min(1)] private int population = 5;
+    [Header("Time-based difficulty")]
+    [SerializeField, Min(1f)] private float difficultyStepSeconds = 30f;
+    [SerializeField, Min(0)] private int additionalEnemiesPerStep = 2;
+    [SerializeField, Min(1)] private int maximumHostiles = 15;
     [Tooltip("Spawn between this distance and the maximum distance from the player.")]
     [SerializeField, Min(0f)] private float minimumSpawnDistance = 4f;
     [SerializeField, Min(0.1f)] private float maximumSpawnDistance = 12f;
@@ -18,10 +22,26 @@ public sealed class HumanEnemySpawner : MonoBehaviour
 
     [Header("Respawn")]
     [SerializeField, Min(0f)] private float respawnDelay = 2f;
+    [SerializeField, Min(0.1f)] private float minimumSpawnInterval = 0.75f;
+    [SerializeField, Min(1f)] private float despawnDistance = 24f;
+    [SerializeField, Min(0.1f)] private float recoveryInterval = 0.5f;
 
     private readonly List<HumanEnemyAI> enemies = new List<HumanEnemyAI>();
     private float nextRespawnTime;
-    private bool respawnPending;
+    private float startedAt;
+    private bool needsSpawns;
+
+    private int DifficultyStep => Mathf.FloorToInt(Mathf.Max(0f, Time.time - startedAt) / Mathf.Max(1f, difficultyStepSeconds));
+    private int TargetPopulation => Mathf.Min(Mathf.Max(population, maximumHostiles), population + DifficultyStep * additionalEnemiesPerStep);
+    private float SpawnInterval
+    {
+        get
+        {
+            float progress = Mathf.Clamp01((TargetPopulation - population) / (float)Mathf.Max(1, maximumHostiles - population));
+            float interval = Mathf.Lerp(Mathf.Max(0.1f, respawnDelay), Mathf.Max(0.1f, minimumSpawnInterval), progress);
+            return enemies.Count < 2 ? Mathf.Min(interval, recoveryInterval) : interval;
+        }
+    }
 
     private void Start()
     {
@@ -35,55 +55,56 @@ public sealed class HumanEnemySpawner : MonoBehaviour
         if (maximumSpawnDistance < minimumSpawnDistance)
             maximumSpawnDistance = minimumSpawnDistance;
 
-        SpawnUntilPopulation();
+        startedAt = Time.time;
+        for (int i = 0; i < population; i++) SpawnEnemy();
     }
 
     private void Update()
     {
-        RemoveNeutralizedOrDestroyedEnemies();
+        RemoveNeutralizedOrDistantEnemies();
 
-        if (enemies.Count >= population)
+        if (enemies.Count >= TargetPopulation)
         {
-            respawnPending = false;
+            needsSpawns = false;
             return;
         }
-
-        if (!respawnPending)
+        if (!needsSpawns)
         {
-            respawnPending = true;
-            nextRespawnTime = Time.time + respawnDelay;
+            needsSpawns = true;
+            nextRespawnTime = Time.time + SpawnInterval;
         }
-
         if (Time.time >= nextRespawnTime)
         {
-            SpawnUntilPopulation();
-            respawnPending = false;
+            SpawnEnemy();
+            nextRespawnTime = Time.time + SpawnInterval;
         }
     }
 
-    private void SpawnUntilPopulation()
+    private void SpawnEnemy()
     {
-        while (enemies.Count < population)
-        {
-            // One-dimensional side-view placement: always outside the exclusion radius.
-            float distance = Random.Range(minimumSpawnDistance, maximumSpawnDistance);
-            float side = Random.value < 0.5f ? -1f : 1f;
-            float x = player.position.x + side * distance;
-            Vector3 spawnPosition = new Vector3(x, groundY, spawnZ);
-
-            HumanEnemyAI enemy = Instantiate(enemyPrefab, spawnPosition, Quaternion.identity);
-            enemy.SetPlayer(player);
-            enemies.Add(enemy);
-        }
+        float distance = Random.Range(minimumSpawnDistance, maximumSpawnDistance);
+        float side = Random.value < 0.5f ? -1f : 1f;
+        Vector3 spawnPosition = new Vector3(player.position.x + side * distance, groundY, spawnZ);
+        HumanEnemyAI enemy = Instantiate(enemyPrefab, spawnPosition, Quaternion.identity);
+        enemy.SetPlayer(player);
+        enemies.Add(enemy);
     }
 
-    private void RemoveNeutralizedOrDestroyedEnemies()
+    private void RemoveNeutralizedOrDistantEnemies()
     {
         for (int i = enemies.Count - 1; i >= 0; i--)
         {
             HumanEnemyAI enemy = enemies[i];
             if (enemy == null || enemy.IsNeutralized)
+            {
                 enemies.RemoveAt(i);
+                continue;
+            }
+            if (Mathf.Abs(enemy.transform.position.x - player.position.x) > Mathf.Max(despawnDistance, maximumSpawnDistance + 1f))
+            {
+                enemies.RemoveAt(i);
+                Destroy(enemy.gameObject);
+            }
         }
     }
 }

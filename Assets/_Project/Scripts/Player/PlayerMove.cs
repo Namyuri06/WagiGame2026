@@ -26,6 +26,7 @@ public class PlayerMove : MonoBehaviour
 
     // 땅에 서 있는지 (애니메이션 등에서 읽는다)
     public bool IsGrounded { get; private set; } = true;
+    public float GroundY => groundY;
 
     // 발판 위에 서 있는지 (땅이 아니라)
     public bool IsOnPlatform { get; private set; }

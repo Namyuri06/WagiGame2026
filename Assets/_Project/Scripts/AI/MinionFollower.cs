@@ -61,7 +61,7 @@ public sealed class MinionFollower : MonoBehaviour
 
         // 가까운 부하일수록 큰 Order in Layer를 받아 앞에 그려집니다.
         if (spriteRenderer != null && memberIndex >= 0)
-            spriteRenderer.sortingOrder = nearestFollowerSortingOrder - memberIndex;
+            spriteRenderer.sortingOrder = nearestFollowerSortingOrder - Mathf.Min(memberIndex, AllyAppearance.VisibleLimit - 1);
 
         Transform leader = roster.FollowTarget;
         bool leaderAirborne = leader.position.y > groundY + 0.1f;
@@ -69,7 +69,7 @@ public sealed class MinionFollower : MonoBehaviour
         // 플레이어가 새로 점프하면 부하 순번에 맞춰 점프를 예약합니다.
         if (leaderAirborne && !wasLeaderAirborne)
         {
-            int delayStep = memberIndex + 1;
+            int delayStep = Mathf.Min(memberIndex, AllyAppearance.VisibleLimit - 1) + 1;
 
             queuedJump = true;
             jumpStartDelayTimer = jumpFollowDelay * delayStep;
@@ -80,10 +80,9 @@ public sealed class MinionFollower : MonoBehaviour
         Vector3 position = transform.position;
 
         // MinionRoster가 계산한 줄 위치를 따라갑니다.
-        position.x = Mathf.MoveTowards(
-            position.x,
-            targetPosition.x,
-            horizontalFollowSpeed * Time.deltaTime);
+        if (member.Appearance == null)
+            position.x = Mathf.MoveTowards(position.x, targetPosition.x,
+                Mathf.Max(horizontalFollowSpeed, roster.FollowSpeed) * Time.deltaTime);
 
         if (jumpStartDelayTimer > 0f)
             jumpStartDelayTimer -= Time.deltaTime;

@@ -1165,6 +1165,7 @@ GameObject:
   - component: {fileID: 1951110040}
   - component: {fileID: 1951110039}
   - component: {fileID: 1700000001}
+  - component: {fileID: 1700000002}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -1271,6 +1272,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TitleMenu
   gameSceneName: MainGameScene
+--- !u!114 &1700000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1951110038}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55b55217b1d7445694cdf4bc8ec56a52, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TitleMusic
+  music: {fileID: 8300000, guid: f5beb13c05c1408ca643ff21bd8d260c, type: 3}
+  volume: 0.35
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
