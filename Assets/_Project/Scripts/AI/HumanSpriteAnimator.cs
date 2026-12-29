@@ -1,11 +1,7 @@
 using System;
 using UnityEngine;
 
-/// <summary>
-/// 인간 적의 그림을 바꿔 줍니다.
-/// 생성될 때 외형(성인, 아이, 청소부)을 하나 고르고, 움직이면 걷기, 멈추면 서 있기 그림을 보여 줍니다.
-/// HumanEnemyAI가 Disabled(포섭 등)가 되면 포섭 그림(빵 들고 하트)으로 바뀝니다.
-/// </summary>
+/// <summary>이동 프레임과 공격 예고, 타격 동작을 표시합니다.</summary>
 [RequireComponent(typeof(SpriteRenderer))]
 public sealed class HumanSpriteAnimator : MonoBehaviour
 {
@@ -15,44 +11,37 @@ public sealed class HumanSpriteAnimator : MonoBehaviour
         public string name;
         public Sprite[] idleFrames;
         public Sprite[] walkFrames;
-        [Tooltip("포섭됐을 때 쓸 걷기 그림. 비워 두면 평소 그림을 그대로 씁니다.")]
         public Sprite[] bribedFrames;
     }
 
     [SerializeField] private Look[] looks;
     [SerializeField] private bool randomLook = true;
     [SerializeField, Min(0)] private int lookIndex;
-
-    [Header("속도")]
     [SerializeField, Min(0.1f)] private float walkFps = 9f;
     [SerializeField, Min(0.1f)] private float bribedFps = 7f;
     [SerializeField, Min(0f)] private float moveThreshold = 0.05f;
     [SerializeField] private bool spriteFacesRight = true;
-
-    [Header("공격할 때 살짝 튀어나오기")]
-    [SerializeField, Min(0f)] private float attackPunch = 0.12f;
-    [SerializeField, Min(0.01f)] private float attackPunchTime = 0.18f;
+    [Header("Attack motion")]
+    [SerializeField, Range(0f, 1f)] private float attackPunch = 0.22f;
+    [SerializeField, Min(0.05f)] private float strikeTime = 0.22f;
 
     private SpriteRenderer spriteRenderer;
     private HumanEnemyAI ai;
     private Look look;
-    private Vector3 lastPosition;
-    private Vector3 baseScale;
-    private float frameTimer;
+    private Vector3 lastPosition, baseScale;
+    private Quaternion baseRotation;
+    private float frameTimer, windupLeft, windupTotal, strikeLeft, attackDirection = 1f;
     private int frame;
-    private float punchTimer;
     private bool wasMoving;
 
     public void SetLook(int index)
     {
-        if (looks == null || looks.Length == 0)
-            return;
-
+        if (looks == null || looks.Length == 0) return;
         lookIndex = Mathf.Clamp(index, 0, looks.Length - 1);
         look = looks[lookIndex];
         frame = 0;
         frameTimer = 0f;
-        ShowFrame(look.idleFrames, 0);
+        if (look != null) ShowFrame(look.idleFrames, 0);
     }
 
     private void Awake()
@@ -60,118 +49,103 @@ public sealed class HumanSpriteAnimator : MonoBehaviour
         spriteRenderer = GetComponent<SpriteRenderer>();
         ai = GetComponent<HumanEnemyAI>();
         baseScale = transform.localScale;
+        baseRotation = transform.localRotation;
     }
 
     private void OnEnable()
     {
         if (looks != null && looks.Length > 0)
             SetLook(randomLook ? UnityEngine.Random.Range(0, looks.Length) : lookIndex);
-
         lastPosition = transform.position;
-
         if (ai != null)
-            ai.AttackRequested += HandleAttack;
+        {
+            ai.AttackStarted += HandleWindup;
+            ai.AttackRequested += HandleStrike;
+        }
     }
+
+    private void Start() { if (ai != null) SetLook((int)ai.Type); }
 
     private void OnDisable()
     {
         if (ai != null)
-            ai.AttackRequested -= HandleAttack;
-
+        {
+            ai.AttackStarted -= HandleWindup;
+            ai.AttackRequested -= HandleStrike;
+        }
+        windupLeft = strikeLeft = 0f;
         transform.localScale = baseScale;
+        transform.localRotation = baseRotation;
     }
 
-    private void HandleAttack(HumanEnemyAI enemy, Transform target, float damage)
+    private void HandleWindup(HumanEnemyAI enemy, Transform target, float duration)
     {
-        punchTimer = attackPunchTime;
+        attackDirection = target != null && target.position.x < transform.position.x ? -1f : 1f;
+        windupTotal = windupLeft = Mathf.Max(0.01f, duration);
+        strikeLeft = 0f;
+    }
+
+    private void HandleStrike(HumanEnemyAI enemy, Transform target, float damage)
+    {
+        windupLeft = 0f;
+        strikeLeft = strikeTime;
     }
 
     private void LateUpdate()
     {
-        if (look == null)
-            return;
-
         float dt = Time.deltaTime;
         Vector3 delta = transform.position - lastPosition;
         lastPosition = transform.position;
-
-        float speed = dt > 0f ? Mathf.Abs(delta.x) / dt : 0f;
-        bool moving = speed > moveThreshold;
-
-        if (Mathf.Abs(delta.x) > 0.0001f)
+        bool moving = dt > 0f && Mathf.Abs(delta.x) / dt > moveThreshold;
+        if (ai != null && ai.State != HumanEnemyAI.EnemyState.Attack)
+            windupLeft = strikeLeft = 0f;
+        bool attacking = windupLeft > 0f || strikeLeft > 0f;
+        if (attacking)
+            spriteRenderer.flipX = spriteFacesRight ? attackDirection < 0f : attackDirection > 0f;
+        else if (Mathf.Abs(delta.x) > 0.0001f)
             spriteRenderer.flipX = spriteFacesRight ? delta.x < 0f : delta.x > 0f;
 
-        bool bribed = ai != null && ai.State == HumanEnemyAI.EnemyState.Disabled
-                      && look.bribedFrames != null && look.bribedFrames.Length > 0;
-
-        if (moving != wasMoving)
+        if (look != null)
         {
-            frame = 0;
-            frameTimer = 0f;
-            wasMoving = moving;
-        }
-
-        Sprite[] frames;
-        float fps;
-
-        if (bribed)
-        {
-            frames = look.bribedFrames;
-            fps = bribedFps;
-            if (!moving)
+            if (moving != wasMoving) { frame = 0; frameTimer = 0f; wasMoving = moving; }
+            bool bribed = ai != null && ai.IsBribed && look.bribedFrames != null && look.bribedFrames.Length > 0;
+            Sprite[] frames = bribed ? look.bribedFrames : moving ? look.walkFrames : look.idleFrames;
+            float fps = bribed ? bribedFps : moving ? walkFps : 2f;
+            if (frames != null && frames.Length > 1)
             {
-                ShowFrame(frames, 0);
-                UpdatePunch(dt);
-                return;
+                frameTimer += dt;
+                float step = 1f / Mathf.Max(0.1f, fps);
+                while (frameTimer >= step) { frameTimer -= step; frame = (frame + 1) % frames.Length; }
             }
-        }
-        else if (moving)
-        {
-            frames = look.walkFrames;
-            fps = walkFps;
-        }
-        else
-        {
-            frames = look.idleFrames;
-            fps = 2f;
+            ShowFrame(frames, frame);
         }
 
-        if (frames != null && frames.Length > 1)
+        float tilt = 0f, stretch = 0f;
+        float style = ai != null && ai.Type == HumanEnemyAI.HumanType.Sweeper ? 1.3f : 1f;
+        if (windupLeft > 0f)
         {
-            frameTimer += dt;
-            float step = 1f / fps;
-            while (frameTimer >= step)
-            {
-                frameTimer -= step;
-                frame = (frame + 1) % frames.Length;
-            }
+            float t = 1f - Mathf.Clamp01(windupLeft / windupTotal);
+            tilt = -22f * t;
+            stretch = -attackPunch * 0.45f * t;
+            windupLeft = Mathf.Max(0f, windupLeft - dt);
         }
-
-        ShowFrame(frames, frame);
-        UpdatePunch(dt);
-    }
-
-    private void UpdatePunch(float dt)
-    {
-        if (punchTimer <= 0f)
+        else if (strikeLeft > 0f)
         {
-            transform.localScale = baseScale;
-            return;
+            float t = 1f - Mathf.Clamp01(strikeLeft / strikeTime);
+            float pulse = Mathf.Sin(t * Mathf.PI);
+            tilt = 32f * pulse;
+            stretch = attackPunch * pulse;
+            strikeLeft = Mathf.Max(0f, strikeLeft - dt);
         }
-
-        punchTimer -= dt;
-        float t = 1f - Mathf.Clamp01(punchTimer / attackPunchTime);
-        float k = 1f + Mathf.Sin(t * Mathf.PI) * attackPunch;
-        transform.localScale = new Vector3(baseScale.x * k, baseScale.y / k, baseScale.z);
+        transform.localRotation = baseRotation * Quaternion.Euler(0f, 0f, -tilt * attackDirection * style);
+        float scale = 1f + stretch;
+        transform.localScale = new Vector3(baseScale.x * scale, baseScale.y / scale, baseScale.z);
     }
 
     private void ShowFrame(Sprite[] frames, int index)
     {
-        if (frames == null || frames.Length == 0)
-            return;
-
+        if (frames == null || frames.Length == 0) return;
         Sprite sprite = frames[index % frames.Length];
-        if (sprite != null)
-            spriteRenderer.sprite = sprite;
+        if (sprite != null) spriteRenderer.sprite = sprite;
     }
 }

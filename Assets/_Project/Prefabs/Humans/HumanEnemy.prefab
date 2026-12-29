@@ -114,7 +114,7 @@ MonoBehaviour:
   attackRange: 1.2
   chaseSpeed: 2.5
   attackCooldown: 1.2
-  attackDamage: 1
+  attackDamage: 12
 --- !u!114 &4718305522957113001
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -19,6 +19,8 @@ public sealed class NeutralPigeonSpawner : MonoBehaviour
 
     [Header("Respawn")]
     [SerializeField, Min(0f)] private float respawnDelay = 3f;
+    [SerializeField, Min(1f)] private float despawnDistance = 24f;
+    [SerializeField, Min(0.1f)] private float recoveryDelay = 0.75f;
 
     private readonly List<MinionMember> neutralPigeons = new List<MinionMember>();
     private float nextSpawnTime;
@@ -41,7 +43,7 @@ public sealed class NeutralPigeonSpawner : MonoBehaviour
 
     private void Update()
     {
-        RemoveMissingOrRecruited();
+        RemoveMissingOrDistant();
         if (neutralPigeons.Count >= minimumPopulation)
         {
             waitingToRespawn = false;
@@ -51,7 +53,7 @@ public sealed class NeutralPigeonSpawner : MonoBehaviour
         if (!waitingToRespawn)
         {
             waitingToRespawn = true;
-            nextSpawnTime = Time.time + respawnDelay;
+            nextSpawnTime = Time.time + (neutralPigeons.Count < 2 ? Mathf.Min(respawnDelay, recoveryDelay) : respawnDelay);
         }
 
         if (Time.time >= nextSpawnTime)
@@ -72,13 +74,21 @@ public sealed class NeutralPigeonSpawner : MonoBehaviour
         }
     }
 
-    private void RemoveMissingOrRecruited()
+    private void RemoveMissingOrDistant()
     {
         for (int i = neutralPigeons.Count - 1; i >= 0; i--)
         {
             MinionMember pigeon = neutralPigeons[i];
             if (pigeon == null || pigeon.IsRecruited)
+            {
                 neutralPigeons.RemoveAt(i);
+                continue;
+            }
+            if (Mathf.Abs(pigeon.transform.position.x - player.position.x) > Mathf.Max(despawnDistance, horizontalSpawnRange + 1f))
+            {
+                neutralPigeons.RemoveAt(i);
+                Destroy(pigeon.gameObject);
+            }
         }
     }
 }
